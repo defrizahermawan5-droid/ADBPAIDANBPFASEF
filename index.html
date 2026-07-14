@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ADB Pai dan BP</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --void:#0a1f16;
+    --deep:#0f2b1f;
+    --panel:#143a26;
+    --panel2:#0d2a1c;
+    --cyan:#6fdc9e;
+    --steel:#2e8b57;
+    --steel-dark:#1c5e3c;
+    --navy:#163b26;
+    --navy2:#2f6b45;
+    --amber:#e8a13d;
+    --coral:#ef7b5f;
+    --paper:#f8f4e8;
+    --ink:#1b2230;
+    --muted:#7a8699;
+    --muted2:#aab4c4;
+    --line:rgba(27,41,58,.14);
+    --lineD:#dcd5c2;
+    --good:#3f9e78;
+    --bad:#d9534f;
+    --serif:'Iowan Old Style','Palatino Linotype',Georgia,'Times New Roman',serif;
+    --sans:'Segoe UI',system-ui,Arial,sans-serif;
+    --mono:'SFMono-Regular',Consolas,'Courier New',monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--void);font-family:var(--sans);color:var(--ink);}
+  #app{
+    width:100%;
+    height:100vh;
+    height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(95,212,214,.12), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(232,161,61,.10), transparent 50%),
+      var(--void);
+  }
+  .frame{
+    position:relative;
+    width:100%;
+    max-width:520px;
+    height:100%;
+    max-height:calc(520px * 9 / 16 * 2.05);
+    background:var(--paper);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    border-radius:18px;
+    box-shadow:0 0 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06), 0 30px 80px rgba(0,0,0,.45);
+  }
+  @media (min-aspect-ratio: 9/16){
+    .frame{ max-height:100vh; }
+  }
+  /* graph-paper texture on the paper screens */
+  .screen{
+    background-image:
+      linear-gradient(rgba(27,34,48,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(27,34,48,.05) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+
+  /* ---------- LOADING ---------- */
+  .screen{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    padding:32px;
+    background:var(--paper);
+    text-align:center;
+  }
+  .hidden{display:none !important;}
+  .brand{
+    font-size:12px; letter-spacing:.32em; color:var(--steel-dark); font-weight:700; text-transform:uppercase;
+  }
+  .brand-title{
+    font-family:var(--serif); font-size:34px; font-weight:700; color:var(--navy); margin:12px 0 4px; letter-spacing:-0.01em;
+  }
+  .brand-sub{ font-size:12.5px; color:var(--muted); margin-bottom:26px; letter-spacing:.01em;}
+  .orbit-wrap{ position:relative; width:96px; height:96px; margin-bottom:22px; }
+  .orbit-wrap .nucleus{
+    position:absolute; top:50%; left:50%; width:12px; height:12px; margin:-6px 0 0 -6px;
+    border-radius:50%; background:var(--amber); box-shadow:0 0 12px rgba(232,161,61,.7);
+  }
+  .orbit{
+    position:absolute; inset:0; border:1.5px solid var(--steel); border-radius:50%; opacity:.55;
+  }
+  .orbit.o2{ transform:rotate(60deg); }
+  .orbit.o3{ transform:rotate(-60deg); }
+  .orbit .electron{
+    position:absolute; width:7px; height:7px; border-radius:50%; background:var(--steel); top:-3.5px; left:50%; margin-left:-3.5px;
+  }
+  .orbit.o1{ animation:spin 4s linear infinite; }
+  .orbit.o2{ animation:spin 5.5s linear infinite reverse; }
+  .orbit.o3{ animation:spin 3.2s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .orbit.o2{ animation:spin2 5.5s linear infinite reverse; }
+  @keyframes spin2{ to{ transform:rotate(420deg); } }
+  .orbit.o3{ animation:spin3 3.2s linear infinite; }
+  @keyframes spin3{ to{ transform:rotate(-300deg); } }
+  .loader-bar{
+    width:70%; max-width:220px; height:6px; background:var(--line); border-radius:4px; overflow:hidden;
+  }
+  .loader-fill{
+    height:100%; width:0%; background:linear-gradient(90deg,var(--steel),var(--amber)); border-radius:4px;
+    animation:load 1.8s ease forwards;
+  }
+  @keyframes load{ to{width:100%;} }
+
+  /* ---------- FORM ---------- */
+  .form-box{ width:100%; }
+  .form-box h2{ font-family:var(--serif); font-size:22px; color:var(--navy); margin:0 0 6px; }
+  .form-box p.desc{ font-size:12.5px; color:var(--muted); margin:0 0 22px; line-height:1.6; }
+  .field{ text-align:left; margin-bottom:16px; }
+  .field label{ display:block; font-size:11.5px; font-weight:700; color:var(--navy2); margin-bottom:6px; text-transform:uppercase; letter-spacing:.06em;}
+  .field input{
+    width:100%; padding:12px 14px; border:1.5px solid var(--lineD); border-radius:8px; font-size:15px; background:#fff; color:var(--ink);
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .field input:focus{ outline:none; border-color:var(--steel); box-shadow:0 0 0 3px rgba(45,110,126,.14); }
+  .err-msg{ font-size:11.5px; color:var(--bad); margin-top:4px; display:none; }
+  .btn{
+    display:inline-block; width:100%; padding:14px; border:none; border-radius:9px;
+    background:var(--navy); color:#fff; font-size:15px; font-weight:700; letter-spacing:.02em;
+    cursor:pointer; margin-top:8px; transition:transform .12s, box-shadow .12s;
+    box-shadow:0 6px 16px rgba(19,42,69,.28);
+  }
+  .btn:active{ transform:scale(.98); }
+  .btn.secondary{ background:transparent; color:var(--navy); border:1.5px solid var(--navy); box-shadow:none; }
+  .btn.amber{ background:var(--amber); color:var(--navy); box-shadow:0 6px 16px rgba(232,161,61,.3); }
+  .info-note{ font-size:11px; color:var(--muted); margin-top:18px; line-height:1.6; border-top:1px dashed var(--lineD); padding-top:14px;}
+
+  /* ---------- TEST HEADER ---------- */
+  .test-wrap{ position:absolute; inset:0; display:none; flex-direction:column; }
+  .test-wrap.active{ display:flex; }
+  .topbar{
+    background:linear-gradient(135deg,var(--navy),var(--steel-dark)); color:#fff; padding:11px 16px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0;
+  }
+  .topbar .tname{ font-size:11px; opacity:.85; }
+  .topbar .tname b{ color:var(--amber); }
+  .timer{
+    font-variant-numeric:tabular-nums; font-size:16px; font-weight:800; background:rgba(255,255,255,.14); padding:5px 12px; border-radius:20px;
+  }
+  .timer.low{ background:var(--bad); animation:pulse 1s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.55;} }
+  .progress-outer{ height:5px; background:var(--line); flex-shrink:0; }
+  .progress-inner{ height:100%; background:linear-gradient(90deg,var(--steel),var(--cyan)); transition:width .3s; }
+
+  /* ---------- QUESTION AREA ---------- */
+  .qarea{ flex:1; overflow-y:auto; padding:22px 18px 108px; }
+  .qtag{
+    display:inline-block; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+    color:#fff; background:linear-gradient(135deg,var(--steel),var(--steel-dark)); padding:5px 11px; border-radius:20px; margin-bottom:14px;
+  }
+  .qnum{ font-size:11.5px; color:var(--muted); margin-bottom:6px; font-weight:700; letter-spacing:.03em; }
+  .qtext{ font-size:16.5px; line-height:1.55; color:var(--ink); margin-bottom:16px; font-weight:600; text-align:justify; text-justify:inter-word; }
+  .qtext sup{ font-size:.72em; }
+  .qimg{ width:100%; margin-bottom:16px; background:#fff; border:1px solid var(--lineD); border-radius:10px; padding:10px; }
+  .qimg svg{ width:100%; height:auto; display:block; }
+
+  .option{
+    display:flex; align-items:flex-start; gap:11px; background:#fff; border:1.5px solid var(--lineD);
+    border-radius:11px; padding:13px 14px; margin-bottom:10px; cursor:pointer; transition:.15s;
+  }
+  .option:active{ transform:scale(.99); }
+  .option.selected{ border-color:var(--steel); background:#eaf3f2; box-shadow:0 2px 10px rgba(45,110,126,.14); }
+  .option .letter{
+    flex-shrink:0; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--lineD); background:#f6f3ec;
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:var(--navy);
+    transition:.15s;
+  }
+  .option.selected .letter{ background:var(--steel); border-color:var(--steel); color:#fff; }
+  .option .otext{ font-size:14.5px; line-height:1.45; padding-top:3px; text-align:justify; text-justify:inter-word; }
+  .option .otext sup{ font-size:.72em; }
+
+  .likert-scale{ display:flex; gap:8px; justify-content:space-between; margin-top:10px; }
+  .likert-item{ flex:1; text-align:center; }
+  .likert-circle{
+    width:100%; aspect-ratio:1/1; border-radius:50%; border:1.5px solid var(--lineD); background:#fff;
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; cursor:pointer; color:var(--navy);
+    transition:.15s;
+  }
+  .likert-circle.selected{ background:var(--steel); border-color:var(--steel); color:#fff; box-shadow:0 2px 10px rgba(45,110,126,.25); }
+  .likert-label{ font-size:9.5px; color:var(--muted); margin-top:6px; line-height:1.3; }
+
+  .navbar{
+    position:absolute; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--lineD);
+    padding:10px 16px; display:flex; gap:10px;
+  }
+  .navbtn{
+    flex:1; padding:13px; border-radius:9px; border:none; font-size:14px; font-weight:700; cursor:pointer; transition:transform .12s;
+  }
+  .navbtn:active{ transform:scale(.98); }
+  .navbtn.prev{ background:#eef1f4; color:var(--navy); }
+  .navbtn.next{ background:var(--navy); color:#fff; }
+  .navbtn:disabled{ opacity:.4; }
+
+  /* ---------- FINISH ---------- */
+  .finish-icon{
+    width:64px; height:64px; border-radius:50%; margin-bottom:16px; background:linear-gradient(135deg,var(--steel),var(--good));
+    display:flex; align-items:center; justify-content:center; color:#fff; font-size:30px; box-shadow:0 8px 24px rgba(63,158,120,.35);
+  }
+  #screenFinish h2{ font-family:var(--serif); font-size:22px; color:var(--navy); }
+  .summary-box{ width:100%; background:#fff; border:1px solid var(--lineD); border-radius:11px; padding:16px; margin:14px 0; text-align:left; font-size:12.5px; color:var(--muted); line-height:2; }
+  .summary-box b{ color:var(--navy); }
+
+  /* ---------- CONFIRM MODAL ---------- */
+  .modal-overlay{
+    position:absolute; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+    background:rgba(10,20,32,.55); padding:24px; backdrop-filter:blur(2px);
+  }
+  .modal-box{
+    width:100%; max-width:340px; background:var(--paper); border-radius:14px; padding:24px 22px;
+    box-shadow:0 20px 50px rgba(0,0,0,.4); text-align:center;
+  }
+  .modal-icon{
+    width:52px; height:52px; margin:0 auto 14px; border-radius:50%; background:rgba(232,161,61,.16);
+    display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--amber);
+  }
+  .modal-box h3{ font-family:var(--serif); font-size:18px; color:var(--navy); margin:0 0 8px; }
+  .modal-box p{ font-size:12.5px; color:var(--muted); line-height:1.6; margin:0 0 20px; }
+  .modal-actions{ display:flex; gap:10px; }
+  .modal-actions .btn{ margin-top:0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="frame">
+
+    <!-- LOADING -->
+    <div class="screen" id="screenLoading">
+      <div class="orbit-wrap">
+        <div class="nucleus"></div>
+        <div class="orbit o1"><div class="electron"></div></div>
+        <div class="orbit o2"><div class="electron"></div></div>
+        <div class="orbit o3"><div class="electron"></div></div>
+      </div>
+      <div class="brand">Asesmen Diagnostik</div>
+      <div class="brand-title">ADB Pai dan BP</div>
+      <div class="brand-sub">Kelas XI &middot; Menyiapkan asesmen...</div>
+      <div class="loader-bar"><div class="loader-fill"></div></div>
+    </div>
+
+    <!-- FORM -->
+    <div class="screen hidden" id="screenForm">
+      <div class="form-box">
+        <div class="brand">ADB Pai dan BP</div>
+        <h2>Data Peserta</h2>
+        <p class="desc" id="formDesc">Asesmen Diagnostik Berjenjang mata pelajaran Pai dan BP Kelas XI ini terdiri dari 35 soal dengan waktu pengerjaan 90 menit. Isi data berikut sebelum memulai.</p>
+        <div class="field">
+          <label>Nama Lengkap</label>
+          <input type="text" id="inpNama" placeholder="Tulis nama lengkap">
+          <div class="err-msg" id="errNama">Nama wajib diisi.</div>
+        </div>
+        <div class="field">
+          <label>Kelas</label>
+          <input type="text" id="inpKelas" placeholder="Contoh: XI-1">
+          <div class="err-msg" id="errKelas">Kelas wajib diisi.</div>
+        </div>
+        <button class="btn" id="btnStart">Mulai Asesmen</button>
+        <div class="info-note">Setelah waktu habis atau menekan tombol Selesai, jawaban akan otomatis terunduh sebagai file PDF. Pastikan perangkat mengizinkan pengunduhan file.</div>
+      </div>
+    </div>
+
+    <!-- TEST -->
+    <div class="test-wrap" id="testWrap">
+      <div class="topbar">
+        <div class="tname">Peserta: <b id="topName">-</b></div>
+        <div class="timer" id="timerBox">75:00</div>
+      </div>
+      <div class="progress-outer"><div class="progress-inner" id="progressBar"></div></div>
+      <div class="qarea" id="qArea"></div>
+      <div class="navbar">
+        <button class="navbtn prev" id="btnPrev">Sebelumnya</button>
+        <button class="navbtn next" id="btnNext">Berikutnya</button>
+      </div>
+    </div>
+
+    <!-- FINISH -->
+    <div class="screen hidden" id="screenFinish">
+      <div class="finish-icon">✓</div>
+      <h2>Asesmen Selesai</h2>
+      <p class="desc">Terima kasih, jawaban kamu telah tersimpan. File hasil akan otomatis terunduh ke perangkatmu.</p>
+      <div class="summary-box">
+        Nama: <b id="sumNama">-</b><br>
+        Kelas: <b id="sumKelas">-</b><br>
+        Soal dijawab: <b id="sumAnswered">0</b> / <b id="sumTotal">0</b><br>
+        Waktu digunakan: <b id="sumTime">-</b>
+      </div>
+      <button class="btn amber" id="btnDownloadAgain">Unduh Ulang PDF Jawaban</button>
+    </div>
+
+    <!-- CONFIRM FINISH MODAL -->
+    <div class="modal-overlay hidden" id="modalConfirm">
+      <div class="modal-box">
+        <div class="modal-icon">?</div>
+        <h3>Selesaikan Asesmen?</h3>
+        <p>Setelah menekan "Ya, Selesai", jawaban tidak dapat diubah lagi dan file PDF akan otomatis diunduh. Pastikan semua soal sudah dijawab.</p>
+        <div class="modal-actions">
+          <button class="btn secondary" id="btnCancelFinish">Tidak, Kembali</button>
+          <button class="btn" id="btnConfirmFinish">Ya, Selesai</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ================= DATA SOAL ================= */
+// SVG kecil sebagai ilustrasi soal
+const svgMasjid = `<svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg"><rect x="30" y="95" width="240" height="60" fill="#eaf6ee" stroke="#2e8b57" stroke-width="3"/><path d="M30,95 C30,55 90,55 90,95 Z" fill="#cfead9" stroke="#1c5e3c" stroke-width="2"/><path d="M150,95 C150,45 210,45 210,95 Z" fill="#bfe6cc" stroke="#1c5e3c" stroke-width="2"/><rect x="20" y="35" width="10" height="60" fill="#2e8b57"/><rect x="14" y="28" width="22" height="10" rx="3" fill="#1c5e3c"/><circle cx="25" cy="22" r="5" fill="#e8a13d"/><rect x="255" y="35" width="10" height="60" fill="#2e8b57"/><rect x="249" y="28" width="22" height="10" rx="3" fill="#1c5e3c"/><circle cx="260" cy="22" r="5" fill="#e8a13d"/><circle cx="180" cy="46" r="5" fill="#e8a13d"/><rect x="140" y="120" width="20" height="35" fill="#fff" stroke="#1c5e3c" stroke-width="1.4"/><path d="M140,120 C140,108 160,108 160,120" fill="#fff" stroke="#1c5e3c" stroke-width="1.4"/><text x="95" y="145" font-size="10" fill="#1c5e3c">Masjid</text></svg>`;
+const svgQuran = `<svg viewBox="0 0 280 170" xmlns="http://www.w3.org/2000/svg"><path d="M40,35 C70,25 110,28 140,42 L140,140 C110,126 70,123 40,133 Z" fill="#cfead9" stroke="#1c5e3c" stroke-width="2.5"/><path d="M240,35 C210,25 170,28 140,42 L140,140 C170,126 210,123 240,133 Z" fill="#eaf6ee" stroke="#1c5e3c" stroke-width="2.5"/><line x1="60" y1="55" x2="120" y2="50" stroke="#2e8b57" stroke-width="2"/><line x1="60" y1="70" x2="120" y2="65" stroke="#2e8b57" stroke-width="2"/><line x1="60" y1="85" x2="115" y2="80" stroke="#2e8b57" stroke-width="2"/><line x1="160" y1="50" x2="220" y2="55" stroke="#2e8b57" stroke-width="2"/><line x1="165" y1="65" x2="220" y2="70" stroke="#2e8b57" stroke-width="2"/><line x1="165" y1="80" x2="220" y2="85" stroke="#2e8b57" stroke-width="2"/><text x="105" y="160" font-size="10" fill="#1c5e3c">Al-Qur'an</text></svg>`;
+const svgKabah = `<svg viewBox="0 0 280 170" xmlns="http://www.w3.org/2000/svg"><rect x="90" y="40" width="100" height="100" fill="#1b2230" stroke="#0a1f16" stroke-width="3"/><rect x="90" y="70" width="100" height="18" fill="#e8a13d"/><rect x="130" y="40" width="14" height="100" fill="#2c3446"/><ellipse cx="140" cy="150" rx="95" ry="12" fill="#cfead9" opacity=".7"/><text x="107" y="165" font-size="10" fill="#1c5e3c">Ka'bah</text></svg>`;
+const svgSholat = `<svg viewBox="0 0 280 170" xmlns="http://www.w3.org/2000/svg"><ellipse cx="140" cy="150" rx="90" ry="10" fill="#cfead9"/><circle cx="90" cy="55" r="14" fill="#e8b98a" stroke="#1c5e3c" stroke-width="1.4"/><path d="M90,69 C60,80 55,110 70,125 L120,125 C118,105 112,85 104,72 Z" fill="#2e8b57" stroke="#1c5e3c" stroke-width="1.4"/><path d="M70,125 L60,145 L130,145 L120,125 Z" fill="#1c5e3c"/><path d="M104,72 C150,75 175,95 178,120 L120,120" fill="none" stroke="#1c5e3c" stroke-width="1.4"/><text x="60" y="20" font-size="9.5" fill="#1c5e3c">Gerakan sujud dalam shalat</text></svg>`;
+const svgGrafikZakat = `<svg viewBox="0 0 300 160" xmlns="http://www.w3.org/2000/svg"><line x1="30" y1="130" x2="280" y2="130" stroke="#1c2530"/><line x1="30" y1="130" x2="30" y2="15" stroke="#1c2530"/><rect x="45" y="60" width="30" height="70" fill="#2e8b57"/><rect x="90" y="35" width="30" height="95" fill="#3f9e78"/><rect x="135" y="75" width="30" height="55" fill="#6fdc9e"/><rect x="180" y="95" width="30" height="35" fill="#a9e2c1"/><rect x="225" y="110" width="30" height="20" fill="#cfead9"/><text x="40" y="145" font-size="8" fill="#5c6b7a">Fakir</text><text x="88" y="145" font-size="8" fill="#5c6b7a">Miskin</text><text x="130" y="145" font-size="8" fill="#5c6b7a">Amil</text><text x="178" y="145" font-size="8" fill="#5c6b7a">Fisabilillah</text><text x="228" y="145" font-size="8" fill="#5c6b7a">Ibnu sabil</text><text x="5" y="14" font-size="9.5" fill="#5c6b7a">Jumlah penerima</text></svg>`;
+
+let questions = [
+// ===== A. Pemahaman Konsep Pai dan BP (10 soal) =====
+{cat:"Pemahaman Konsep", type:"mc", text:"Rukun Islam yang pertama dan menjadi dasar keimanan seorang muslim adalah...", options:["Mengucapkan dua kalimat syahadat","Melaksanakan shalat lima waktu","Menunaikan zakat","Melaksanakan ibadah puasa","Menunaikan ibadah haji"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Jumlah rukun Iman dalam ajaran Islam adalah...", options:["4","5","6","7","8"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Kitab suci umat Islam yang diturunkan kepada Nabi Muhammad SAW adalah...", options:["Taurat","Zabur","Injil","Al-Qur'an","Suhuf"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Perilaku yang mencerminkan hubungan baik dengan Allah, sesama manusia, dan alam disebut...", options:["Akhlak","Fiqih","Tauhid","Muamalah","Tarikh"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Perhatikan gambar bangunan berikut. Tempat yang digunakan umat Islam untuk melaksanakan shalat berjamaah dan berbagai kegiatan ibadah adalah...", img:svgMasjid, options:["Gereja","Masjid","Vihara","Pura","Kelenteng"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Ibadah wajib yang dilaksanakan lima kali dalam sehari semalam oleh umat Islam disebut...", options:["Zakat","Puasa","Shalat","Haji","Sedekah"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Perhatikan gambar kitab berikut. Kitab yang ditunjukkan pada gambar merupakan pedoman hidup utama umat Islam, yaitu...", img:svgQuran, options:["Hadis","Al-Qur'an","Kitab Fiqih","Kitab Tarikh","Kitab Tafsir"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Harta tertentu yang wajib dikeluarkan oleh seorang muslim yang mampu untuk diberikan kepada golongan yang berhak menerimanya disebut...", options:["Infak","Sedekah","Zakat","Wakaf","Hibah"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Ibadah menahan diri dari makan, minum, dan hal-hal yang membatalkan mulai terbit fajar hingga terbenam matahari disebut...", options:["Shalat","Zakat","Puasa","Haji","I'tikaf"]},
+{cat:"Pemahaman Konsep", type:"mc", text:"Perhatikan gambar bangunan berikut. Ibadah yang dilaksanakan dengan mengunjungi bangunan tersebut di Makkah bagi yang mampu disebut...", img:svgKabah, options:["Umrah saja","Haji","Ziarah biasa","Tawaf sunnah semata","Sa'i semata"]},
+
+// ===== B. Penalaran Pai dan BP (5 soal) =====
+{cat:"Penalaran", type:"mc", text:"Apabila seorang muslim meninggalkan shalat lima waktu tanpa uzur syar'i secara terus-menerus, maka dampak yang paling mungkin terjadi adalah...", options:["Semakin dekat dengan Allah","Melemahnya hubungan spiritual dengan Allah dan terabaikannya kewajiban utama","Meningkatnya ketaatan beribadah","Bertambahnya pahala secara otomatis","Tidak berpengaruh terhadap kehidupan spiritual"]},
+{cat:"Penalaran", type:"mc", text:"Jika seseorang enggan membayar zakat padahal hartanya telah mencapai nisab, maka yang paling mungkin terjadi adalah...", options:["Hartanya menjadi lebih berkah","Terputusnya hak orang yang membutuhkan dan berkurangnya keberkahan harta","Kewajiban zakat menjadi gugur dengan sendirinya","Pahala ibadah lain akan bertambah","Tidak ada konsekuensi apa pun"]},
+{cat:"Penalaran", type:"mc", text:"Kebiasaan berbohong yang terus dilakukan seseorang dalam kehidupan sehari-hari dapat berdampak pada...", options:["Meningkatnya kepercayaan orang lain","Hilangnya kepercayaan orang lain dan rusaknya hubungan sosial","Bertambahnya rasa hormat dari lingkungan sekitar","Terbentuknya akhlak yang mulia","Tidak memengaruhi hubungan dengan siapa pun"]},
+{cat:"Penalaran", type:"mc", text:"Apabila seorang muslim rutin menjaga silaturahmi dengan keluarga dan tetangga, maka dampak yang paling mungkin dirasakan adalah...", options:["Rezeki menjadi terhambat","Hubungan sosial semakin erat serta dapat memperlancar rezeki dan keberkahan usia","Hubungan dengan keluarga semakin renggang","Menimbulkan permusuhan antarwarga","Tidak berpengaruh terhadap kehidupan sosial"]},
+{cat:"Penalaran", type:"mc", text:"Jika seseorang meninggalkan puasa Ramadhan tanpa uzur yang dibenarkan syariat, maka konsekuensi yang paling mungkin terjadi adalah...", options:["Pahala puasanya bertambah dua kali lipat","Ia berdosa dan tetap berkewajiban mengqadha puasanya di hari lain","Kewajiban puasanya otomatis gugur selamanya","Ia mendapat pahala penuh seperti berpuasa","Tidak ada kewajiban apa pun baginya"]},
+
+// ===== C. Penerapan dalam Kehidupan (5 soal) =====
+{cat:"Penerapan dalam Kehidupan", type:"mc", text:"Sikap yang tepat ditunjukkan seorang pelajar muslim kepada kedua orang tuanya dalam kehidupan sehari-hari adalah...", options:["Membantah perkataan orang tua","Berbicara dengan nada tinggi kepada orang tua","Berbakti, menghormati, dan mendoakan kedua orang tua","Mengabaikan nasihat orang tua","Mementingkan diri sendiri tanpa memedulikan orang tua"]},
+{cat:"Penerapan dalam Kehidupan", type:"mc", text:"Ketika sedang mengerjakan ujian di sekolah, sikap yang mencerminkan akhlak mulia seorang pelajar muslim adalah...", options:["Mencontek jawaban teman","Mengerjakan soal secara jujur sesuai kemampuan sendiri","Memberi contekan kepada teman","Membawa catatan kecil tanpa izin","Menyalin jawaban dari internet"]},
+{cat:"Penerapan dalam Kehidupan", type:"mc", text:"Membuang sampah pada tempatnya dan menjaga kebersihan lingkungan merupakan wujud penerapan ajaran Islam tentang...", options:["Kebersihan sebagian dari iman","Boleh dilakukan atau tidak","Hanya kewajiban petugas kebersihan","Tidak berkaitan dengan ibadah","Perbuatan yang sia-sia"]},
+{cat:"Penerapan dalam Kehidupan", type:"mc", text:"Sikap yang tepat terhadap perbedaan agama dan keyakinan di lingkungan masyarakat yang majemuk adalah...", options:["Memaksakan keyakinan kepada orang lain","Menghormati dan hidup berdampingan secara toleran tanpa mencampuradukkan akidah","Menjauhi seluruh warga yang berbeda agama","Menghina keyakinan orang lain","Mengabaikan aturan hidup bermasyarakat"]},
+{cat:"Penerapan dalam Kehidupan", type:"mc", text:"Kebiasaan menyisihkan sebagian uang saku untuk bersedekah kepada yang membutuhkan mencerminkan penerapan nilai...", options:["Riya", "Kepedulian sosial dan kepekaan terhadap sesama","Kesombongan","Keegoisan","Ketamakan"]},
+
+// ===== D. Analisis (5 soal) =====
+{cat:"Analisis", type:"mc", text:"Seseorang yang membicarakan keburukan atau aib orang lain tanpa sepengetahuan yang bersangkutan disebut melakukan perbuatan...", options:["Fitnah","Ghibah","Namimah","Tabzir","Riya"]},
+{cat:"Analisis", type:"mc", text:"Perhatikan gambar berikut. Gerakan yang ditunjukkan pada gambar merupakan salah satu rangkaian gerakan dalam ibadah...", img:svgSholat, options:["Zakat","Shalat","Puasa","Haji","Sedekah"]},
+{cat:"Analisis", type:"mc", text:"Transaksi yang mengandung unsur tambahan pembayaran yang disyaratkan tanpa adanya imbalan yang sesuai dalam pinjaman disebut...", options:["Zakat","Riba","Infak","Wakaf","Mudharabah"]},
+{cat:"Analisis", type:"mc", text:"Perhatikan ilustrasi penyaluran zakat berikut. Pihak yang paling berhak menerima manfaat dari penyaluran zakat pada ilustrasi tersebut termasuk dalam kelompok...", img:svgGrafikZakat, options:["Orang kaya","Mustahik (golongan penerima zakat)","Pejabat pemerintah","Pengusaha besar","Wisatawan asing"]},
+{cat:"Analisis", type:"mc", text:"Sikap amanah dalam kehidupan sehari-hari dapat dianalisis melalui perilaku seseorang ketika...", options:["Mengingkari janji yang telah dibuat","Menjaga dan melaksanakan tanggung jawab yang dipercayakan kepadanya dengan baik","Menyalahgunakan kepercayaan orang lain","Menunda-nunda kewajiban tanpa alasan","Mengambil hak orang lain secara diam-diam"]},
+
+// ===== E. Minat Mempelajari Pai dan BP (5 soal likert) =====
+{cat:"Minat Belajar Pai dan BP", type:"likert", text:"Saya merasa tertarik dan antusias ketika belajar materi Pendidikan Agama Islam dan Budi Pekerti."},
+{cat:"Minat Belajar Pai dan BP", type:"likert", text:"Saya senang mencari tahu lebih dalam tentang ajaran Islam dan penerapannya dalam kehidupan sehari-hari."},
+{cat:"Minat Belajar Pai dan BP", type:"likert", text:"Saya merasa bosan atau tidak bersemangat saat pelajaran Pai dan BP berlangsung."},
+{cat:"Minat Belajar Pai dan BP", type:"likert", text:"Saya bersedia membaca buku atau referensi keagamaan tambahan di luar jam pelajaran."},
+{cat:"Minat Belajar Pai dan BP", type:"likert", text:"Saya merasa mempelajari Pai dan BP penting untuk membentuk akhlak dan kepribadian saya."},
+
+// ===== F. Daya Dukung untuk Belajar Pai dan BP (5 soal likert) =====
+{cat:"Daya Dukung Belajar Pai dan BP", type:"likert", text:"Saya memiliki akses buku, Al-Qur'an, atau referensi keagamaan yang memadai untuk belajar."},
+{cat:"Daya Dukung Belajar Pai dan BP", type:"likert", text:"Orang tua atau keluarga saya mendukung dan membimbing saya dalam mempelajari ajaran agama."},
+{cat:"Daya Dukung Belajar Pai dan BP", type:"likert", text:"Sekolah saya menyediakan mushola atau tempat ibadah yang mendukung praktik ibadah."},
+{cat:"Daya Dukung Belajar Pai dan BP", type:"likert", text:"Saya memiliki waktu belajar yang cukup di rumah untuk mempelajari Pai dan BP."},
+{cat:"Daya Dukung Belajar Pai dan BP", type:"likert", text:"Guru Pai dan BP saya menjelaskan materi dengan cara yang mudah saya pahami."},
+];
+
+// tambahkan nomor asli & acak urutan tampil (soal tetap proporsional karena jumlah per kategori sudah tetap)
+questions.forEach((q,i)=>q.origIndex=i+1);
+function shuffleArray(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+questions = shuffleArray(questions);
+
+const likertLabels = ["Sangat Tidak Setuju","Tidak Setuju","Netral","Setuju","Sangat Setuju"];
+const optionLetters = ["A","B","C","D","E"];
+
+/* ================= STATE ================= */
+let studentName = "";
+let studentClass = "";
+let currentIndex = 0;
+let answers = new Array(questions.length).fill(null);
+let totalSeconds = 90*60;
+let timerInterval = null;
+let startTimeStamp = null;
+let finished = false;
+
+/* ================= ELEMENTS ================= */
+const screenLoading = document.getElementById('screenLoading');
+const screenForm = document.getElementById('screenForm');
+const testWrap = document.getElementById('testWrap');
+const screenFinish = document.getElementById('screenFinish');
+const qArea = document.getElementById('qArea');
+const timerBox = document.getElementById('timerBox');
+const progressBar = document.getElementById('progressBar');
+const topName = document.getElementById('topName');
+const btnPrev = document.getElementById('btnPrev');
+const btnNext = document.getElementById('btnNext');
+
+/* ================= LOADING -> FORM ================= */
+setTimeout(()=>{
+  screenLoading.classList.add('hidden');
+  screenForm.classList.remove('hidden');
+},1800);
+
+document.getElementById('btnStart').addEventListener('click', ()=>{
+  const nama = document.getElementById('inpNama').value.trim();
+  const kelas = document.getElementById('inpKelas').value.trim();
+  let ok = true;
+  if(!nama){ document.getElementById('errNama').style.display='block'; ok=false; } else { document.getElementById('errNama').style.display='none'; }
+  if(!kelas){ document.getElementById('errKelas').style.display='block'; ok=false; } else { document.getElementById('errKelas').style.display='none'; }
+  if(!ok) return;
+  studentName = nama;
+  studentClass = kelas;
+  topName.textContent = nama;
+  screenForm.classList.add('hidden');
+  testWrap.classList.add('active');
+  startTimeStamp = Date.now();
+  renderQuestion();
+  startTimer();
+});
+
+/* ================= TIMER ================= */
+function startTimer(){
+  updateTimerDisplay();
+  timerInterval = setInterval(()=>{
+    totalSeconds--;
+    updateTimerDisplay();
+    if(totalSeconds<=0){
+      clearInterval(timerInterval);
+      finishTest(true);
+    }
+  },1000);
+}
+function updateTimerDisplay(){
+  const m = Math.floor(totalSeconds/60);
+  const s = totalSeconds%60;
+  timerBox.textContent = String(m).padStart(2,'0')+":"+String(s).padStart(2,'0');
+  if(totalSeconds<=300){ timerBox.classList.add('low'); } else { timerBox.classList.remove('low'); }
+}
+
+/* ================= FORMAT NOTASI MATEMATIS ================= */
+function formatMath(str){
+  if(!str) return str;
+  // ubah pola pangkat "a^b" atau "a^-b" menjadi superscript sebenarnya (a<sup>b</sup>)
+  // b bisa berupa angka, tanda minus + angka, atau gabungan huruf/angka pendek (mis. 10^-5, v^2, m/s^2)
+  return str.replace(/\^(-?[0-9]+(?:[.,][0-9]+)?)/g, '<sup>$1</sup>');
+}
+
+/* ================= RENDER QUESTION ================= */
+function renderQuestion(){
+  const q = questions[currentIndex];
+  progressBar.style.width = ((currentIndex+1)/questions.length*100)+"%";
+
+  let html = `<div class="qtag">${q.cat}</div>`;
+  html += `<div class="qnum">Soal ${currentIndex+1} dari ${questions.length}</div>`;
+  html += `<div class="qtext">${formatMath(q.text)}</div>`;
+  if(q.img){ html += `<div class="qimg">${q.img}</div>`; }
+
+  if(q.type==="mc"){
+    q.options.forEach((opt,i)=>{
+      const letter = optionLetters[i];
+      const selected = answers[currentIndex]===letter ? "selected" : "";
+      html += `<div class="option ${selected}" data-val="${letter}">
+        <div class="letter">${letter}</div>
+        <div class="otext">${formatMath(opt)}</div>
+      </div>`;
+    });
+  } else if(q.type==="likert"){
+    html += `<div class="likert-scale">`;
+    for(let i=1;i<=5;i++){
+      const selected = answers[currentIndex]===i ? "selected" : "";
+      html += `<div class="likert-item">
+        <div class="likert-circle ${selected}" data-val="${i}">${i}</div>
+        <div class="likert-label">${likertLabels[i-1]}</div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+
+  qArea.innerHTML = html;
+  qArea.scrollTop = 0;
+
+  qArea.querySelectorAll('.option').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      answers[currentIndex] = el.getAttribute('data-val');
+      renderQuestion();
+    });
+  });
+  qArea.querySelectorAll('.likert-circle').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      answers[currentIndex] = parseInt(el.getAttribute('data-val'));
+      renderQuestion();
+    });
+  });
+
+  btnPrev.disabled = currentIndex===0;
+  btnNext.textContent = currentIndex===questions.length-1 ? "Selesai" : "Berikutnya";
+}
+
+btnPrev.addEventListener('click', ()=>{
+  if(currentIndex>0){ currentIndex--; renderQuestion(); }
+});
+const modalConfirm = document.getElementById('modalConfirm');
+const btnCancelFinish = document.getElementById('btnCancelFinish');
+const btnConfirmFinish = document.getElementById('btnConfirmFinish');
+
+btnNext.addEventListener('click', ()=>{
+  if(currentIndex<questions.length-1){
+    currentIndex++;
+    renderQuestion();
+  } else {
+    modalConfirm.classList.remove('hidden');
+  }
+});
+
+btnCancelFinish.addEventListener('click', ()=>{
+  modalConfirm.classList.add('hidden');
+});
+
+btnConfirmFinish.addEventListener('click', ()=>{
+  modalConfirm.classList.add('hidden');
+  finishTest(false);
+});
+
+/* ================= FINISH & DOWNLOAD ================= */
+function finishTest(autoFinish){
+  if(finished) return;
+  finished = true;
+  clearInterval(timerInterval);
+  testWrap.classList.remove('active');
+  screenFinish.classList.remove('hidden');
+
+  const answeredCount = answers.filter(a=>a!==null && a!==undefined).length;
+  const usedSeconds = 90*60 - totalSeconds;
+  const usedMin = Math.floor(usedSeconds/60);
+  const usedSec = usedSeconds%60;
+
+  document.getElementById('sumNama').textContent = studentName;
+  document.getElementById('sumKelas').textContent = studentClass;
+  document.getElementById('sumAnswered').textContent = answeredCount;
+  document.getElementById('sumTotal').textContent = questions.length;
+  document.getElementById('sumTime').textContent = usedMin+" menit "+usedSec+" detik" + (autoFinish? " (waktu habis, dikirim otomatis)":"");
+
+  downloadAnswerFile();
+}
+
+document.getElementById('btnDownloadAgain').addEventListener('click', downloadAnswerFile);
+
+function downloadAnswerFile(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:"pt", format:"a4" });
+
+  const now = new Date();
+  const tanggal = now.toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'});
+  const jam = now.toLocaleTimeString('id-ID');
+
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const marginX = 48;
+  const contentW = pageW - marginX*2;
+  let y = 0;
+
+  const navy = [19,42,69];
+  const steel = [45,110,126];
+  const muted = [110,122,140];
+  const ink = [27,34,48];
+  const line = [220,213,194];
+
+  function drawHeader(){
+    doc.setFillColor(navy[0],navy[1],navy[2]);
+    doc.rect(0,0,pageW,64,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(14);
+    doc.text("LEMBAR JAWABAN — ADB PAI DAN BP", marginX, 30);
+    doc.setFont("helvetica","normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(232,161,61);
+    doc.text("Asesmen Diagnostik Berjenjang · Kelas XI", marginX, 46);
+    y = 90;
+  }
+  function drawFooter(){
+    const pageCount = doc.internal.getNumberOfPages();
+    for(let i=1;i<=pageCount;i++){
+      doc.setPage(i);
+      doc.setDrawColor(line[0],line[1],line[2]);
+      doc.setLineWidth(0.6);
+      doc.line(marginX, pageH-38, pageW-marginX, pageH-38);
+      doc.setFont("helvetica","normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(muted[0],muted[1],muted[2]);
+      doc.text("Dokumen dibuat otomatis oleh sistem ADB Pai dan BP", marginX, pageH-24);
+      doc.text("Hal. "+i+" / "+pageCount, pageW-marginX, pageH-24, {align:"right"});
+    }
+  }
+  function ensureSpace(h){
+    if(y + h > pageH - 55){
+      doc.addPage();
+      drawHeader();
+    }
+  }
+  function sectionTitle(text){
+    ensureSpace(30);
+    doc.setFillColor(steel[0],steel[1],steel[2]);
+    doc.roundedRect(marginX, y-12, contentW, 22, 4, 4, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont("helvetica","bold");
+    doc.setFontSize(10.5);
+    doc.text(text.toUpperCase(), marginX+10, y+3);
+    y += 26;
+  }
+
+  drawHeader();
+
+  // Info peserta
+  doc.setTextColor(ink[0],ink[1],ink[2]);
+  doc.setFont("helvetica","normal");
+  doc.setFontSize(10.5);
+  const infoLeft = [
+    ["Nama Peserta", studentName],
+    ["Kelas", studentClass],
+  ];
+  const infoRight = [
+    ["Tanggal", tanggal],
+    ["Waktu Selesai", jam],
+  ];
+  const answeredCount = answers.filter(a=>a!==null && a!==undefined).length;
+  const infoLeft2 = [
+    ["Jumlah Soal", String(questions.length)],
+    ["Soal Dijawab", answeredCount+" / "+questions.length],
+  ];
+
+  function infoRow(label, value, x){
+    doc.setFont("helvetica","bold");
+    doc.setTextColor(navy[0],navy[1],navy[2]);
+    doc.text(label+" :", x, y);
+    doc.setFont("helvetica","normal");
+    doc.setTextColor(ink[0],ink[1],ink[2]);
+    doc.text(String(value), x+95, y);
+  }
+  infoRow(infoLeft[0][0], infoLeft[0][1], marginX);
+  infoRow(infoRight[0][0], infoRight[0][1], marginX+contentW/2);
+  y += 18;
+  infoRow(infoLeft[1][0], infoLeft[1][1], marginX);
+  infoRow(infoRight[1][0], infoRight[1][1], marginX+contentW/2);
+  y += 18;
+  infoRow(infoLeft2[0][0], infoLeft2[0][1], marginX);
+  infoRow(infoLeft2[1][0], infoLeft2[1][1], marginX+contentW/2);
+  y += 28;
+
+  const kategoriUrut = ["Pemahaman Konsep","Penalaran","Penerapan dalam Kehidupan","Analisis","Minat Belajar Pai dan BP","Daya Dukung Belajar Pai dan BP"];
+
+  kategoriUrut.forEach(kat=>{
+    sectionTitle(kat);
+    let no=1;
+    questions.forEach((q,idx)=>{
+      if(q.cat===kat){
+        const jawaban = answers[idx];
+        let jawabText = "Tidak dijawab";
+        if(q.type==="mc" && jawaban){
+          const optIdx = optionLetters.indexOf(jawaban);
+          jawabText = jawaban + ". " + q.options[optIdx];
+        } else if(q.type==="likert" && jawaban){
+          jawabText = jawaban + " - " + likertLabels[jawaban-1];
+        }
+
+        const qLines = doc.splitTextToSize(no+". "+q.text, contentW-4);
+        const aLines = doc.splitTextToSize("Jawaban: "+jawabText, contentW-14);
+        const blockH = qLines.length*13 + aLines.length*12.5 + 12;
+        ensureSpace(blockH);
+
+        doc.setFont("helvetica","bold");
+        doc.setFontSize(10);
+        doc.setTextColor(ink[0],ink[1],ink[2]);
+        doc.text(qLines, marginX, y);
+        y += qLines.length*13 + 3;
+
+        doc.setFont("helvetica","italic");
+        doc.setFontSize(9.5);
+        doc.setTextColor(steel[0],steel[1],steel[2]);
+        doc.text(aLines, marginX+10, y);
+        y += aLines.length*12.5 + 9;
+
+        no++;
+      }
+    });
+    y += 6;
+  });
+
+  drawFooter();
+
+  const safeNama = studentName.replace(/[^a-zA-Z0-9]+/g,"_");
+  const safeKelas = studentClass.replace(/[^a-zA-Z0-9]+/g,"_");
+  doc.save("ADB_PaiBP_"+safeNama+"_"+safeKelas+".pdf");
+}
+
+window.addEventListener('beforeunload', function(e){
+  if(!finished){
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>
